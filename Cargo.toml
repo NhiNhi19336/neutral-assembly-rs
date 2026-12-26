@@ -1,0 +1,11 @@
+[package]
+name = "atx"
+version = "0.1.0"
+edition = "2024"
+description = "Trình ghép @_x thứ hai, viết độc lập để kiểm chéo / a second, independent @_x assembler for cross-checking"
+license = "Apache-2.0"
+authors = ["Lê Nguyễn Tuệ Nhi"]
+publish = false
+default-run = "atx"
+
+[dependencies]
