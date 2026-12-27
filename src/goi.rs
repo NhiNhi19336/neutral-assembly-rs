@@ -69,7 +69,10 @@ pub fn ve_ma(chu: &str, goi: &Goi) -> Kq<String> {
         let cuoi = d[dau..].find(|c| trang(c) || c == '#' || c == '"').map_or(d.len(), |n| dau + n);
         let tu = nfc(&d[dau..cuoi]);
         ra += &d[..dau];
-        if tu.is_empty() || tu.starts_with('@') { ra += &tu } else {
+        // "@" rồi chữ số là mã; "@" rồi chữ là từ trong gói, và @ đó bỏ được / "@" + digit is a code, "@" + letter a pack word
+        let ma = tu.strip_prefix('@').is_some_and(|t| t.starts_with(|c: char| c.is_ascii_digit()));
+        if tu.is_empty() || ma { ra += &tu } else {
+            let tu = tu.strip_prefix('@').unwrap_or(&tu);
             let mut n = tu.len();
             while !goi.contains_key(&tu[..n]) { n = tu[..n].rfind('.').ok_or(format!("Dòng {}: gói không có từ \"{tu}\"", i + 1))? }
             ra += &goi[&tu[..n]];

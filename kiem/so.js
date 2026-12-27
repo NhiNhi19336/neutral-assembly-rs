@@ -3,7 +3,8 @@
 //
 // So bản Rust với bản JS của @_x: cùng một bài phải ra .wasm trùng từng byte, hoặc cùng báo lỗi.
 // Compares the Rust and JS assemblers: same source, same .wasm bytes, or both report an error.
-//   node kiem/so.js <repo neutral-assembly> [--hat 1] [--so 20000] [--goi gon.json] [--kho thư-mục-bài-đã-ghi]
+//   node kiem/so.js <repo neutral-assembly> [--hat 1] [--so 20000] [--goi gói.json] [--kho thư-mục-bài-đã-ghi]
+// Không ghi --goi thì dùng bảng ký hiệu gọn goi-gon/gon.json của repo / the default pack is the repo's goi-gon/gon.json
 // Rust báo lỗi mà JS nhận chỉ được tính là khớp khi chính WebAssembly cũng từ chối tệp JS ghép ra (vd. nhãn ngoài khoảng).
 // A Rust error where JS accepts only counts as agreement when WebAssembly itself rejects the JS output.
 "use strict";
@@ -11,6 +12,7 @@ const fs = require("fs"), os = require("os"), path = require("path"), cp = requi
 const REPO = path.resolve(process.argv[2] || "."), opt = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 const nap = f => require(path.join(REPO, "src", f));
 const { assemble } = nap("ghep.js"), { disassemble } = nap("tach.js"), { join } = nap("noi.js"), G = nap("goi.js"), BM = nap("bang-ma.js");
+const GOI = path.resolve(opt("--goi", path.join(REPO, "goi-gon/gon.json"))), P = G.loadPack(fs.readFileSync(GOI, "utf8"));
 const ATX = process.env.ATX || path.join(__dirname, "../target/release/atx");
 
 // ---- Bài lấy từ repo / sources from the repo ----
@@ -80,6 +82,16 @@ const baiTen = w => `@0:1 x${w} :\n@11`;
 const tenUnicode = () => [...Array.from({ length: Math.ceil(kiTu.length / 2000) }, (_, i) => String.fromCodePoint(...kiTu.slice(i * 2000, i * 2000 + 2000))).flatMap(w => [w, w.normalize("NFD")]),
   ...Array.from({ length: 3000 }, () => Array.from({ length: 12 }, () => String.fromCodePoint(rnd(3) ? lay(dauRoi) : lay(kiTu.slice(0, 0x2000)))).join(""))].map((w, i) => ["tên " + i, baiTen(w)]);
 
+// f32: điểm giữa hai số f32 liền nhau, và ngay sát hai bên điểm đó; kết quả đúng biết trước bằng số nguyên lớn
+// f32: the exact midpoint of two neighbouring values and just beside it; the right answer is known from integer arithmetic
+function f32Giua() {
+  const a = lay([0, 1, 0x7FFFFF, 0x800000, 0x3F800000, 0x7F7FFFFF, rnd(0x7F800000), rnd(0x7F800000), rnd(0x7F800000)]), e = a >>> 23;
+  const m = BigInt(a & 0x7FFFFF | (e ? 0x800000 : 0)) * 2n + 1n, q = BigInt(e || 1) - 151n;      // điểm giữa = m · 2^q / the midpoint
+  const [d, p] = q < 0n ? [m * 5n ** -q, q] : [m * 2n ** q, 0n], [so, ra] = lay([[`${d}e${p}`, a + (a & 1)], [`${d}1e${p - 1n}`, a + 1], [`${d * 10n - 1n}e${p - 1n}`, a]]), am = rnd(2);
+  return [(am ? "-" : "") + so, "0x" + (am * 2 ** 31 + ra).toString(16)];
+}
+const baiSo = v => `@0:1 a :\n${v.map(x => `@67 ${x} @26`).join("\n")}\n@11`;
+
 // ---- So / compare ----
 // Lỗi mà @_x để cho máy ảo báo sau khi ghép / errors that @_x leaves to the WebAssembly engine
 const SOM = /vượt quá|else không nằm trong if|không có bảng|chưa khai bộ nhớ|select (thiếu|thừa) toán hạng/;
@@ -88,23 +100,22 @@ function so(ten, bai, goi) {
   bai.forEach(([, s], i) => fs.writeFileSync(path.join(d, i + ".lenh"), s));
   const loiRust = new Map();
   for (let i = 0; i < bai.length; i += 5000) {
-    const r = cp.spawnSync(ATX, [...(goi ? ["--goi", path.resolve(goi)] : []), ...bai.slice(i, i + 5000).map((_, k) => i + k + ".lenh")], { cwd: d, encoding: "utf8", maxBuffer: 1 << 28 });
+    const r = cp.spawnSync(ATX, [...(goi ? ["--goi", GOI] : []), ...bai.slice(i, i + 5000).map((_, k) => i + k + ".lenh")], { cwd: d, encoding: "utf8", maxBuffer: 1 << 28 });
     if (r.status !== 0 && r.status !== 1 || /panicked/.test(r.stderr)) throw new Error("bản Rust hỏng giữa chừng / Rust crashed: " + r.stderr.slice(-400));
     for (const m of r.stderr.matchAll(/^(\d+)\.lenh: Lỗi: (.*)$/gm)) loiRust.set(+m[1], m[2]);
   }
-  const goiJs = goi && G.loadPack(fs.readFileSync(goi, "utf8")), dem = { trung: 0, byte: 0, cungLoi: 0, som: 0, biet: 0 }, lech = [];
+  const dem = { trung: 0, byte: 0, cungLoi: 0, som: 0 }, lech = [];
   bai.forEach(([t, s], i) => {
     let js, loiJs;
-    try { js = Buffer.from(assemble(goiJs ? G.toNeutral(s, goiJs) : s).bytes); } catch (e) { loiJs = e.message; }
+    try { js = Buffer.from(assemble(goi ? G.toNeutral(s, P) : s).bytes); } catch (e) { loiJs = e.message; }
     const loi = loiRust.get(i), rust = loi === undefined ? fs.readFileSync(path.join(d, i + ".wasm")) : null;
     if (js && rust && js.equals(rust)) { dem.trung++; dem.byte += js.length; }
     else if (loiJs !== undefined && !rust) dem.cungLoi++;
-    else if (/@0:[78] thừa toán hạng/.test(loi)) dem.biet++;                                 // JS bỏ qua từ thừa, xem README / JS ignores the extra word
-    else if (js && !rust && SOM.test(loi) && !WebAssembly.validate(js)) { dem.som++; }
+    else if (js && !rust && SOM.test(loi) && !WebAssembly.validate(js)) dem.som++;
     else lech.push(`  ${t}: JS ${js ? "ghép được" : loiJs} | Rust ${rust ? "ghép được" : loi}` + (opt("--in") ? "\n" + s : ""));
   });
   fs.rmSync(d, { recursive: true });
-  console.log(`${ten}: ${bai.length} bài, ${dem.trung} trùng từng byte (${dem.byte} byte), ${dem.cungLoi} cùng báo lỗi, ${dem.som} Rust báo sớm hơn máy ảo, ${dem.biet} chỗ lệch đã biết, ${lech.length} lệch`);
+  console.log(`${ten}: ${bai.length} bài, ${dem.trung} trùng từng byte (${dem.byte} byte), ${dem.cungLoi} cùng báo lỗi, ${dem.som} Rust báo sớm hơn máy ảo, ${lech.length} lệch`);
   if (lech.length) console.log(lech.slice(0, +opt("--in", 8)).join("\n"));
   return lech.length;
 }
@@ -120,15 +131,22 @@ if (opt("--kho")) sai += so("Bài của bộ thử JS", fs.readdirSync(opt("--kh
 sai += so("Tên Unicode", tenUnicode());
 sai += so("Bài ngẫu nhiên", Array.from({ length: N }, (_, i) => ["#" + i, baiMoi()]));
 sai += so("Bài bị sửa hỏng", Array.from({ length: N }, (_, i) => ["#" + i, baiHong(lay(goc))]));
-if (opt("--goi")) {
-  // Dòng giá trị đầu viết dính chỉ có ở dạng số / glued initial values only exist in number form
-  const P = G.loadPack(fs.readFileSync(opt("--goi"), "utf8")), GIU = /^\s*@0:(6|9:[4-7]) .*@(208|210|253:12)\./;
-  const doi = s => disassemble(assemble(s).bytes).split("\n").map(l => GIU.test(l) ? l : G.fromNeutral(l, P)).join("\n");
-  const gon = tepRepo.map(([t, s]) => [t, doi(s)]);
-  sai += so("Gói tên, tệp trong repo", gon, opt("--goi"));
-  sai += so("Gói tên, bài bị sửa hỏng", Array.from({ length: N / 4 }, (_, i) => ["#" + i, baiHong(lay(gon.filter(b => b[1].length < 6000))[1])]), opt("--goi"));
-}
-// Hai chỗ lệch đã biết, ghi ở README; ngày nào JS đổi thì dòng này báo / the two known differences in the README
-const f32 = Buffer.from(assemble("@0:1 a : 125\n@67 1.000000059604644775390626\n@11").bytes).readUInt32LE(32);
-console.log(`Chỗ lệch đã biết ở JS: f32 làm tròn hai lần ${f32 === 0x3F800000 ? "còn" : "hết"}, @0:7 bỏ qua từ thừa ${(() => { try { assemble("@0:1 a :\n@11\n@0:7 0 a b c"); return "còn"; } catch { return "hết"; } })()}`);
+const giua = Array.from({ length: 200 }, () => Array.from({ length: 100 }, f32Giua));
+sai += so("f32 sát điểm giữa", giua.map((v, i) => ["#" + i, baiSo(v.map(x => x[0]))]));
+const f32Sai = giua.filter(v => !Buffer.from(assemble(baiSo(v.map(x => x[0]))).bytes).equals(Buffer.from(assemble(baiSo(v.map(x => x[1]))).bytes))).length;
+console.log(`f32 so với kết quả tính bằng số nguyên: ${f32Sai} bài sai`);
+
+// Gói tên: @l.g và l.g là một. Dòng giá trị đầu viết dính chỉ có ở dạng số / packs: @l.g equals l.g; glued initial values stay numeric
+const GIU = /^\s*@0:(6|9:[4-7]) .*@(208|210|253:12)\./, bo = l => /^\s*@[^\d]/.test(l) && !rnd(3) ? l.replace("@", "") : l;
+// Thỉnh thoảng viết dính toán hạng đầu: @l.g 0 -> @l.g.0 / sometimes glue the first operand
+const dinh = l => l.replace(/^(\s*@?)([^\s@]+) +(?=-?\d+(\s|$))/, (m, a, w) => rnd(5) || (P.toCode.get(w) || "@0:").startsWith("@0:") ? m : a + w + ".");
+const gon = s => s.split("\n").map(l => { try { return GIU.test(l) ? l : dinh(bo(G.fromNeutral(l, P))); } catch { return l; } }).join("\n");
+const moiDong = s => { try { return disassemble(assemble(s).bytes); } catch { return s; } };       // mỗi dòng một lệnh / one instruction per line
+const tepGon = tepRepo.map(([t, s]) => [t, gon(moiDong(s))]), gonNho = tepGon.map(b => b[1]).filter(s => s.length < 6000);
+const mau = doc("README.md").match(/## Ký hiệu gọn[^`]*```\n(.*?)```/s)[1].trimEnd().split("\n").map(l => l.split(/\s{2,}/));
+const [mauGon, mauSo] = [0, 1].map(c => { try { return assemble(G.toNeutral(mau.map(d => d[c]).join("\n"), P)).bytes.join(); } catch (e) { return c + e.message; } });
+sai += f32Sai + (mauGon !== mauSo) + so("Gói tên, mẫu README", [["cột gọn", mau.map(d => d[0]).join("\n")], ["cột số", mau.map(d => d[1]).join("\n")]], true);
+sai += so("Gói tên, tệp trong repo", tepGon, true);
+sai += so("Gói tên, bài ngẫu nhiên", Array.from({ length: N / 2 }, (_, i) => ["#" + i, gon(baiMoi())]), true);
+sai += so("Gói tên, bài bị sửa hỏng", Array.from({ length: N / 2 }, (_, i) => ["#" + i, baiHong(lay(gonNho))]), true);
 process.exit(sai ? 3 : 0);                                     // 3 = có lệch / a difference was found
