@@ -73,6 +73,18 @@ Chưa kiểm: Windows, macOS; lỗi hai bên cùng hiểu sai tài liệu theo m
 
 Not checked: Windows, macOS; mistakes both sides would share; stack typing, which this program does not check.
 
+## Bộ sinh mã `.mam` thứ hai / a second `.mam` generator
+
+`src/bin/mam.rs` dịch `.dat` + `.mam` ra `.lenh`, để so với bộ sinh viết bằng @_x ở nhánh `thuan` của neutral-assembly. Trong thư mục của nhánh đó:
+`src/bin/mam.rs` turns `.dat` + `.mam` into `.lenh`, to check the generator written in @_x on the `thuan` branch of neutral-assembly. From a checkout of that branch:
+
+```
+cat mam/mam.dat tu-ghep/chung.mam mam/mam.mam | <chỗ này>/target/release/mam | cmp - mam/mam.lenh
+```
+
+29/12/2026: cả 5 tệp `.lenh` của nhánh đó trùng từng byte ngay lần chạy đầu; 11 200 nguồn ngẫu nhiên hoặc bị sửa hỏng, 0 lệch. Mã lệnh lấy từ `bang.rs` nên độc lập; cú pháp thì viết sau khi đã đọc `mam.js` và bản @_x, nên không phải bằng chứng độc lập.
+All 5 `.lenh` files matched on the first run, and 11,200 random or corrupted sources showed no difference. Opcodes come from `bang.rs` and are independent; the syntax was written after reading `mam.js` and the @_x version, so there it is not independent evidence.
+
 ## Sinh lại bảng / regenerating the table
 
 ```
