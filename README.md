@@ -1,6 +1,8 @@
 # Trình ghép @_x bằng Rust / a Rust assembler for @_x
 
-<a href="anh/tranh-trai-cay-goc.jpg"><img src="anh/tranh-trai-cay.jpg" align="right" width="200" alt="Tranh: © Tuệ Nhi" title="Tranh: © Tuệ Nhi"></a>
+<table align="right"><tr><td align="center"><a href="anh/tranh-trai-cay-goc.jpg"><img src="anh/tranh-trai-cay.jpg" width="200" alt="Tranh trái cây"></a><br><sub>Tranh: © <a href="anh/tranh-trai-cay-goc.jpg">Tuệ Nhi</a></sub></td></tr></table>
+
+<div align="justify">
 
 Bản thứ hai của phần ghép trong [neutral-assembly](https://github.com/NhiNhi19336/neutral-assembly), viết độc lập để kiểm chéo: cùng một tệp `.lenh`, bản JS và bản Rust phải ra `.wasm` trùng từng byte. Lệch là biết có bên sai.
 
@@ -108,6 +110,4 @@ a274f51047c087e5190792ec3a3bea9dff6dfd7155f61f88b2c476205f460c92  nfc.txt
 
 Bản quyền 2026 Lê Nguyễn Tuệ Nhi. Giấy phép Apache 2.0; dữ liệu Unicode theo Unicode License v3 (xem NOTICE).
 
----
-
-<sub>Tranh góc trên: © <a href="anh/tranh-trai-cay-goc.jpg">Tuệ Nhi</a></sub>
+</div>
