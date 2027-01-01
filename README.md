@@ -105,3 +105,7 @@ a274f51047c087e5190792ec3a3bea9dff6dfd7155f61f88b2c476205f460c92  nfc.txt
 ```
 
 Bản quyền 2026 Lê Nguyễn Tuệ Nhi. Giấy phép Apache 2.0; dữ liệu Unicode theo Unicode License v3 (xem NOTICE).
+
+---
+
+<p align="center"><img src="anh/tranh-trai-cay.jpg" width="240" alt="Tranh trái cây"><br><sub>Tranh: © <a href="anh/tranh-trai-cay-goc.jpg">Tuệ Nhi</a></sub></p>
