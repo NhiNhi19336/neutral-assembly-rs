@@ -1,5 +1,7 @@
 # Trình ghép @_x bằng Rust / a Rust assembler for @_x
 
+<a href="anh/tranh-trai-cay-goc.jpg"><img src="anh/tranh-trai-cay.jpg" align="right" width="200" alt="Tranh: © Tuệ Nhi" title="Tranh: © Tuệ Nhi"></a>
+
 Bản thứ hai của phần ghép trong [neutral-assembly](https://github.com/NhiNhi19336/neutral-assembly), viết độc lập để kiểm chéo: cùng một tệp `.lenh`, bản JS và bản Rust phải ra `.wasm` trùng từng byte. Lệch là biết có bên sai.
 
 A second implementation of the assembler in neutral-assembly, written independently for cross-checking: the same `.lenh` file must give the same `.wasm`, byte for byte.
@@ -108,4 +110,4 @@ Bản quyền 2026 Lê Nguyễn Tuệ Nhi. Giấy phép Apache 2.0; dữ liệu 
 
 ---
 
-<p align="center"><img src="anh/tranh-trai-cay.jpg" width="240" alt="Tranh trái cây"><br><sub>Tranh: © <a href="anh/tranh-trai-cay-goc.jpg">Tuệ Nhi</a></sub></p>
+<sub>Tranh góc trên: © <a href="anh/tranh-trai-cay-goc.jpg">Tuệ Nhi</a></sub>
